@@ -1,0 +1,70 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+
+  cloud:
+    gateway:
+      # Disable discovery-based auto routes
+      discovery:
+        locator:
+          enabled: false
+
+      routes:
+        # --- Claims Service (localhost:8083) ---
+        - id: claims-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/claims/**
+          filters:
+            - PreserveHostHeader
+
+        # --- Policy Service (localhost:8082) ---
+        - id: policy-service-admin
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/admin/policies/**
+          filters:
+            - PreserveHostHeader
+
+        - id: policy-service-public
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/policies/**
+          filters:
+            - PreserveHostHeader
+
+#        # If your policy app exposes /auth/**:
+#        - id: policy-service-auth
+#          uri: http://localhost:8082
+#          predicates:
+#            - Path=/auth/**
+#          filters:
+#            - PreserveHostHeader
+
+        # --- Auth Service (localhost:8081) ---
+        - id: auth-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/auth/**,/api/test/user
+          filters:
+            - PreserveHostHeader
+
+        - id: notification-service
+          uri: lb://NOTIFICATION-SERVICE
+          predicates: 
+           - Path=/api/notifications/**
+          filters:
+           - StripPrefix=1
+
+        - id: payment-service
+          uri: lb://PAYMENT-SERVICE
+          predicates: 
+           - Path=/api/payments/**
+
+
+jwt:
+  secret: change_this_to_a_long_random_secret_at_least_32_chars
+  expiration-ms: 3600000
